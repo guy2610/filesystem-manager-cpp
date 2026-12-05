@@ -10,6 +10,7 @@
 #include <utility>
 #include <map>
 #include <memory>
+#include <cstdint>
 
 namespace fsim {
 
@@ -86,6 +87,8 @@ public:
     void permanentlyRemove(std::size_t id);
     void emptyRecycleBin() noexcept;
 
+    void save(const std::string& filename) const;
+
 private:
     // TODO: Implement after interview reconstruction.
     static std::size_t calculateDepth(
@@ -130,6 +133,27 @@ private:
 
     std::map<std::size_t, TrashEntry> recycleBin_;
     std::size_t nextTrashId_ = 1;
+    static void writeByte(
+    std::ostream& out,
+    std::uint8_t value
+);
+
+    static void writeUint64(
+        std::ostream& out,
+        std::uint64_t value
+    );
+
+    static void writeString(
+        std::ostream& out,
+        const std::string& value
+    );
+
+    static void serializeNode(
+    std::ostream& out,
+    const Node& node
+);
 };
+
+
 
 } // namespace fsim
