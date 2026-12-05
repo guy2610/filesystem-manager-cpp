@@ -6,8 +6,10 @@
 #include <algorithm>
 #include <memory>
 #include <stdexcept>
+#include <unordered_set>
 #include <utility>
 #include <vector>
+#include <stack>
 
 namespace fsim {
 
@@ -374,28 +376,57 @@ void FileSystemManager::printFiles(
 // The recursive helpers were NOT implemented.
 // ==================================================
 
-std::size_t FileSystemManager::calculateDepth(
-    const Directory&) {
+    std::size_t FileSystemManager::calculateDepth(
+        const Directory& directory) {
+    std::size_t max_depth = 0;
+    std::stack<std::pair<const Directory*, std::size_t>> s;
+    std::unordered_set<Node*> visitedNodes;
 
-    throw std::logic_error(
-        "TODO: calculateDepth");
+    s.emplace(&directory,0);
+
+    while (!s.empty()) {
+        const auto [curr, currDepth] = s.top();
+        s.pop();
+
+        for (const auto& [name, child] : curr->children()) {
+            const std::size_t childDepth = currDepth + 1;
+            max_depth = std::max(max_depth, childDepth);
+            if (child->type() == NodeType::Directory) {
+                const auto* subdir = static_cast<const Directory*>(child.get());
+                s.emplace(subdir, childDepth);
+            }
+        }
+    }
+    return max_depth;
+
+}
+    bool FileSystemManager::findFileRecursive(const Directory& directory,const std::string& filename) {
+    for (const auto& [name, child] : directory.children()) {
+        if (child->type() == NodeType::File && child->name() == filename) {
+            return true;
+        }
+        if (child->type() == NodeType::Directory) {
+            const auto& subdir = static_cast<const Directory&>(*child);
+            if (findFileRecursive(subdir, filename)) {
+                return true;
+            }
+        }
+    }
+    return false;
 }
 
-bool FileSystemManager::findFileRecursive(
-    const Directory&,
-    const std::string&) {
-
-    throw std::logic_error(
-        "TODO: findFileRecursive");
-}
-
-void FileSystemManager::collectFiles(
-    const Directory&,
-    const std::string&,
-    std::vector<FileEntry>&) {
-
-    throw std::logic_error(
-        "TODO: collectFiles");
+    void FileSystemManager::collectFiles(const Directory& directory,const std::string& prefix,std::vector<FileEntry>& files) {
+    for (const auto& [name, child] : directory.children()) {
+        const std::string path = prefix.empty() ? name : prefix + "/" + name;
+        if (child->type() == NodeType::Directory) {
+            const auto& dir = static_cast<const Directory&>(*child);
+            collectFiles(dir, path, files);
+        }
+        else if (child->type() == NodeType::File) {
+            const auto& file = static_cast<const File&>(*child);
+            files.push_back(FileEntry{path, file.size()});
+        }
+    }
 }
 
 } // namespace fsim

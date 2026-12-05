@@ -1,6 +1,4 @@
 #include "filesystem/FileSystemManager.hpp"
-#include "filesystem/File.hpp"
-
 #include <iostream>
 
 int main() {
@@ -8,29 +6,34 @@ int main() {
 
     fs.createDirectory("/home");
     fs.createDirectory("/home/user");
+    fs.createDirectory("/empty");
 
-    fs.createFile("/home/user/notes.txt", 1024);
+    fs.createFile("/readme.txt", 200);
+    fs.createFile("/home/report.txt", 500);
+    fs.createFile("/home/user/notes.txt", 100);
 
-    fs.createSymlink(
-        "/home/user/latest",
-        "notes.txt"
-    );
+    fs.createSymlink("/home/link", "/readme.txt");
 
-    auto* node = fs.find("/home/user/latest");
+    std::cout << "=== Depth ===\n";
+    std::cout << fs.maxDepth("/") << '\n';
+    std::cout << fs.maxDepth("/home") << '\n';
+    std::cout << fs.maxDepth("/empty") << '\n';
 
-    auto* file = dynamic_cast<fsim::File*>(node);
+    std::cout << "\n=== Search ===\n";
+    std::cout << std::boolalpha;
+    std::cout << fs.containsFile("/", "notes.txt") << '\n';
+    std::cout << fs.containsFile("/home", "readme.txt") << '\n';
+    std::cout << fs.containsFile("/", "user") << '\n';
+    std::cout << fs.containsFile("/", "link") << '\n';
 
-    if (!file) {
-        std::cerr << "Expected a file\n";
-        return 1;
-    }
+    std::cout << "\n=== Sort by name ===\n";
+    fs.printFiles("/", fsim::SortCriteria::Name);
 
-    std::cout << "File: " << file->name() << '\n';
-    std::cout << "Size: " << file->size() << '\n';
+    std::cout << "\n=== Sort by size ===\n";
+    fs.printFiles("/", fsim::SortCriteria::Size);
 
-    fs.remove("/home/user/latest");
-
-    std::cout << "Symlink removed successfully\n";
+    std::cout << "\n=== Relative paths ===\n";
+    fs.printFiles("/home");
 
     return 0;
 }
