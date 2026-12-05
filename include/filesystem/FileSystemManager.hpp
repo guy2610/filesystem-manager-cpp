@@ -8,6 +8,8 @@
 #include <vector>
 #include <string>
 #include <utility>
+#include <map>
+#include <memory>
 
 namespace fsim {
 
@@ -47,7 +49,7 @@ public:
         Permissions permissions = {}
     );
 
-    void remove(const std::string& path);
+    std::size_t remove(const std::string& path);
 
     Permissions getPermissions(
         const std::string& path
@@ -78,6 +80,11 @@ public:
         SortCriteria criteria = SortCriteria::Name,
         std::ostream& out = std::cout
     );
+
+    void restore(std::size_t id);
+
+    void permanentlyRemove(std::size_t id);
+    void emptyRecycleBin() noexcept;
 
 private:
     // TODO: Implement after interview reconstruction.
@@ -115,6 +122,14 @@ private:
         const std::string& path,
         bool followFinalSymlink
     );
+
+    struct TrashEntry {
+        std::string originalPath;
+        std::unique_ptr<Node> node;
+    };
+
+    std::map<std::size_t, TrashEntry> recycleBin_;
+    std::size_t nextTrashId_ = 1;
 };
 
 } // namespace fsim

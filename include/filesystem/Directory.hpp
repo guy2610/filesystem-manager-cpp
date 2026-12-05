@@ -19,7 +19,7 @@ public:
     Node* findChild(const std::string& name);
     const Node* findChild(const std::string& name) const;
 
-    void addChild(std::unique_ptr<Node> child);
+    void addChild(std::unique_ptr<Node>&& child);
 
     std::unique_ptr<Node> removeChild(
         const std::string& name);

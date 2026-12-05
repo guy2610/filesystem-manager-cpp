@@ -236,12 +236,25 @@ void FileSystemManager::createSymlink(
     );
 }
 
-void FileSystemManager::remove(
+std::size_t FileSystemManager::remove(
     const std::string& path) {
-
+    const std::size_t id = nextTrashId_;
     auto [parent, name] = resolveParent(path);
-    parent->removeChild(name);
+    if (!parent->findChild(name)) {
+        throw std::invalid_argument("Node not found");
+    }
+
+    auto [it, inserted] = recycleBin_.try_emplace(id, TrashEntry{path, nullptr});
+
+    if (!inserted) {
+        throw std::logic_error("Duplicate trash ID");
+    }
+
+    it->second.node = parent->removeChild(name);
+    nextTrashId_++;
+    return id;
 }
+
 
 
 Permissions FileSystemManager::getPermissions(
@@ -427,6 +440,24 @@ void FileSystemManager::printFiles(
             files.push_back(FileEntry{path, file.size()});
         }
     }
+}
+
+    void FileSystemManager::restore(std::size_t id) {
+    auto it = recycleBin_.find(id);
+    if (it == recycleBin_.end()) {
+        throw std::invalid_argument("Trash ID not found");
+    }
+    auto [parent, name] = resolveParent(it->second.originalPath);
+    parent->addChild(std::move(it->second.node));
+    recycleBin_.erase(it);
+}
+    void FileSystemManager::permanentlyRemove(std::size_t id) {
+    if (recycleBin_.erase(id) == 0) {
+        throw std::invalid_argument("Trash ID not found");
+    }
+}
+    void FileSystemManager::emptyRecycleBin()noexcept {
+    recycleBin_.clear();
 }
 
 } // namespace fsim

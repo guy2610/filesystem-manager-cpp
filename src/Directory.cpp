@@ -29,7 +29,7 @@ const Node* Directory::findChild(
         : it->second.get();
 }
 
-void Directory::addChild(std::unique_ptr<Node> child) {
+    void Directory::addChild(std::unique_ptr<Node>&& child) {
     if (!child) {
         throw std::invalid_argument("Null child");
     }
@@ -43,11 +43,11 @@ void Directory::addChild(std::unique_ptr<Node> child) {
         throw std::invalid_argument("Invalid child name");
     }
 
-    if (children_.find(name) != children_.end()) {
-        throw std::invalid_argument("Duplicate child name");
+    auto [it, inserted] = children_.try_emplace(name, nullptr);
+    if (!inserted) {
+        throw std::invalid_argument("Duplicate name");
     }
-
-    children_.emplace(name, std::move(child));
+    it->second = std::move(child);
 }
 
 std::unique_ptr<Node> Directory::removeChild(
